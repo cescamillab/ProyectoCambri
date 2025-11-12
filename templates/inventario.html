@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Inventario · Cambrí</title>
+
+  <!-- (Opcional) hoja del proyecto; si no existe, igual funciona con los estilos embebidos -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+  <!-- Iconos -->
+  <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+
+  <!-- Estilos embebidos con paleta azul/blanco -->
+  <style>
+    :root{
+      /* Paleta clara azul/blanco */
+      --bg:#f5f8ff;            /* fondo página */
+      --panel:#ffffff;         /* tarjetas y sidebar */
+      --text:#0b1020;          /* texto primario */
+      --muted:#5b6472;         /* texto secundario */
+      --brand:#1e40af;         /* azul principal */
+      --brand-2:#3b82f6;       /* azul claro */
+      --accent:#0ea5e9;        /* celeste */
+      --line:rgba(0,0,0,.08);  /* bordes sutiles */
+
+      --ok:#16a34a;            /* verde */
+      --warn:#d97706;          /* ámbar */
+      --danger:#dc2626;        /* rojo */
+
+      --sidebar-w: 260px;      /* ancho sidebar expandido */
+      --sidebar-w-collapsed: 72px;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;background:var(--bg);color:var(--text);
+      font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Inter,"Noto Sans",sans-serif;
+    }
+
+    /* Layout con sidebar colapsable mediante variable */
+    .container{
+      min-height:100%;
+      display:grid;
+      grid-template-columns: var(--sidebar-w) 1fr;
+      transition: grid-template-columns .25s ease;
+    }
+    .container.is-collapsed{
+      grid-template-columns: var(--sidebar-w-collapsed) 1fr;
+    }
+
+    /* ===== Sidebar ===== */
+    .sidebar{
+      background:var(--panel);
+      border-right:1px solid var(--line);
+      display:flex;flex-direction:column;
+      position:sticky;top:0;height:100vh; /* fija */
+      overflow:hidden;
+    }
+    .brand{padding:18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+    .brand-link{
+      font-weight:800;font-size:20px;letter-spacing:.2px;
+      color:var(--brand);text-decoration:none;white-space:nowrap;
+    }
+    .brand .logo{
+      width:36px;height:36px;border-radius:10px;
+      background:linear-gradient(135deg,var(--brand),var(--brand-2));
+      display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:900;
+    }
+    .menu{display:flex;flex-direction:column;padding:10px}
+    .menu a{
+      color:var(--muted);text-decoration:none;padding:10px 14px;border-radius:12px;margin:4px 8px;
+      display:flex;gap:12px;align-items:center;border:1px solid transparent;
+    }
+    .menu a:hover{background:#eef2ff;color:var(--brand);border-color:#e5e7eb}
+    .menu a.active{
+      background:#e0e7ff;color:var(--brand);
+      border-color:#c7d2fe;font-weight:600;
+    }
+    .menu .label{white-space:nowrap}
+
+    .logout{margin:auto 16px 16px;padding:10px 14px;border-radius:10px;color:var(--muted);text-align:center;border:1px dashed var(--line)}
+
+    /* Colapso: ocultar textos, mantener íconos */
+    .container.is-collapsed .brand-link{display:none}
+    .container.is-collapsed .menu .label{display:none}
+    .container.is-collapsed .logout{display:none}
+
+    /* ===== Main ===== */
+    .main{padding:20px 24px}
+    .header{
+      display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:16px
+    }
+    .h-left{display:flex;align-items:center;gap:10px}
+    .toggle{
+      width:38px;height:38px;border-radius:10px;border:1px solid var(--line);
+      background:#fff;color:var(--brand);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;
+    }
+    .toggle:hover{background:#eef2ff}
+    h1{font-size:22px;margin:0}
+    .sub{color:var(--muted);font-size:13px}
+    .toolbar{display:flex;flex-wrap:wrap;gap:10px}
+    .btn{
+      border:1px solid var(--line);background:#fff;color:var(--text);
+      padding:10px 12px;border-radius:12px;cursor:pointer
+    }
+    .btn:hover{background:#f1f5ff}
+    .btn.brand{
+      background:linear-gradient(90deg,#dbeafe,#e0f2fe);
+      border-color:#bfdbfe;color:#0b1020
+    }
+
+    .grid{display:grid;grid-template-columns:1fr 2fr;gap:16px}
+    .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+    .card-title{
+      padding:14px 16px;border-bottom:1px solid var(--line);font-weight:700;color:var(--brand)
+    }
+    .card-body{padding:16px}
+    .form{display:grid;gap:10px}
+    .form label{font-size:12px;color:var(--muted)}
+    .form input,.form select,.form textarea{
+      background:#fff;color:var(--text);border:1px solid #dbe3f3;border-radius:12px;padding:10px 12px;outline:none
+    }
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+    .table-wrap{overflow:auto;max-height:66vh;background:#fff;border:1px solid #e6eaf5;border-radius:12px}
+    table{width:100%;border-collapse:separate;border-spacing:0}
+    thead th{
+      position:sticky;top:0;background:#f1f5ff;border-bottom:1px solid #e0e7ff;text-align:left;
+      font-size:12px;color:#334155;padding:10px
+    }
+    tbody td{border-bottom:1px solid #eef2ff;padding:10px;vertical-align:middle}
+    tr:hover td{background:#f8fafc}
+
+    .badge{padding:4px 8px;border-radius:999px;font-size:11px;border:1px solid #e5e7eb;white-space:nowrap}
+    .ok{background:#dcfce7;color:#065f46;border-color:#bbf7d0}
+    .warn{background:#fef3c7;color:#92400e;border-color:#fde68a}
+    .danger{background:#fee2e2;color:#991b1b;border-color:#fecaca}
+
+    .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+    .filters input,.filters select{
+      padding:8px 10px;border-radius:12px;border:1px solid #dbe3f3;background:#fff;color:var(--text)
+    }
+    .empty{padding:26px;color:var(--muted);text-align:center;background:#fff}
+    .hint{font-size:12px;color:var(--muted)}
+
+    /* Responsive */
+    @media (max-width: 1080px){.grid{grid-template-columns:1fr}}
+    @media (max-width: 720px){
+      .container{grid-template-columns: var(--sidebar-w-collapsed) 1fr}
+      .sidebar{position:fixed;left:0;top:0;bottom:0;z-index:50;transform:translateX(-100%);transition:transform .25s ease}
+      .container.show-sidebar .sidebar{transform:none}
+      .main{padding:16px}
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container" id="layout">
+    <!-- ===== Sidebar (colapsable) ===== -->
+    <aside class="sidebar" role="navigation" aria-label="Menú principal">
+      <div class="brand">
+        <div class="logo">C</div>
+        <a href="{{ url_for('volver') }}" class="brand-link" title="Volver al inicio">Cambrí</a>
+      </div>
+      <nav class="menu">
+        <a href="{{ url_for('pedidos') }}"><i class="fas fa-box"></i> <span class="label">Pedidos</span></a>
+        <a href="{{ url_for('produccion') }}"><i class="fas fa-industry"></i> <span class="label">Producción</span></a>
+        <a href="{{ url_for('inventario') }}" class="active"><i class="fas fa-warehouse"></i> <span class="label">Inventario</span></a>
+        <a href="{{ url_for('reportes') }}"><i class="fas fa-chart-bar"></i> <span class="label">Reportes</span></a>
+      </nav>
+      <div class="logout"><i class="fas fa-sign-out-alt"></i> Cerrar sesión</div>
+    </aside>
+
+    <!-- ===== Main ===== -->
+    <main class="main">
+      <header class="header">
+        <div class="h-left">
+          <button class="toggle" id="btnSidebar" aria-label="Alternar menú"><i class="fas fa-bars"></i></button>
+          <div>
+            <h1>Módulo de Inventario</h1>
+            <div class="sub">Entradas, salidas, alertas y exportación en cliente.</div>
+          </div>
+        </div>
+        <div class="toolbar">
+          <button class="btn" id="btnImportar"><i class="fas fa-file-import"></i> Importar CSV</button>
+          <button class="btn brand" id="btnExportar"><i class="fas fa-file-export"></i> Exportar CSV</button>
+        </div>
+      </header>
+
+      <section class="grid">
+        <!-- ===== Registrar Insumo ===== -->
+        <div class="card">
+          <div class="card-title">Registrar / Editar Insumo</div>
+          <div class="card-body">
+            <form class="form" id="formInsumo" autocomplete="off">
+              <label for="nombre">Nombre del insumo</label>
+              <input id="nombre" type="text" placeholder="Ej: Vinilo adhesivo mate 1,06m" required>
+
+              <div class="row">
+                <div>
+                  <label for="categoria">Categoría</label>
+                  <select id="categoria" required>
+                    <option>Materia prima</option>
+                    <option>Producto terminado</option>
+                    <option>Accesorio</option>
+                    <option>Tinta</option>
+                    <option>Sustrato</option>
+                    <option>Empaque</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="unidad">Unidad de medida</label>
+                  <select id="unidad" required>
+                    <option>Metros</option>
+                    <option>Unidades</option>
+                    <option>Kilogramos</option>
+                    <option>Litros</option>
+                    <option>Mililitros</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="row">
+                <div>
+                  <label for="cantidad">Cantidad inicial</label>
+                  <input id="cantidad" type="number" min="0" step="0.01" placeholder="Ej: 200" required>
+                </div>
+                <div>
+                  <label for="minimo">Stock mínimo</label>
+                  <input id="minimo" type="number" min="0" step="0.01" placeholder="Ej: 25" required>
+                </div>
+              </div>
+
+              <div class="row">
+                <div>
+                  <label for="codigo">Código / SKU</label>
+                  <input id="codigo" type="text" placeholder="Ej: INV-0001">
+                </div>
+                <div>
+                  <label for="ubicacion">Ubicación</label>
+                  <input id="ubicacion" type="text" placeholder="Ej: Estante B — Cajón 3">
+                </div>
+              </div>
+
+              <label for="notas">Notas</label>
+              <textarea id="notas" rows="2" placeholder="Proveedor, calibre, color, etc."></textarea>
+
+              <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:6px">
+                <button class="btn" type="reset"><i class="fas fa-undo"></i> Limpiar</button>
+                <button class="btn brand" type="submit"><i class="fas fa-save"></i> Guardar Insumo</button>
+              </div>
+            </form>
+            <p class="hint" style="margin-top:10px">
+              El <em>stock mínimo</em> activa automáticamente “Bajo stock”.
+            </p>
+          </div>
+        </div>
+
+        <!-- ===== Inventario Actual ===== -->
+        <div class="card">
+          <div class="card-title">Inventario Actual</div>
+          <div class="card-body" style="padding-top:8px">
+            <!-- Filtros -->
+            <div class="filters">
+              <input id="q" type="search" placeholder="Buscar por nombre, código o categoría...">
+              <select id="f-cat" aria-label="Filtrar por categoría">
+                <option value="">Todas las categorías</option>
+                <option>Materia prima</option><option>Producto terminado</option><option>Accesorio</option>
+                <option>Tinta</option><option>Sustrato</option><option>Empaque</option>
+              </select>
+              <select id="f-estado" aria-label="Filtrar por estado">
+                <option value="">Todos los estados</option>
+                <option value="ok">Disponible</option>
+                <option value="warn">Bajo stock</option>
+                <option value="danger">Agotado</option>
+              </select>
+              <button class="btn" id="btnLimpiarFiltros"><i class="fas fa-times"></i> Limpiar</button>
+            </div>
+
+            <!-- Tabla -->
+            <div class="table-wrap" role="region" aria-label="Tabla de inventario" tabindex="0">
+              <table class="table" id="tablaInv">
+                <thead>
+                  <tr>
+                    <th data-sort="codigo">Código</th>
+                    <th data-sort="nombre">Insumo</th>
+                    <th data-sort="categoria">Categoría</th>
+                    <th data-sort="cantidad" style="text-align:right">Cantidad</th>
+                    <th>Unidad</th>
+                    <th style="text-align:center">Estado</th>
+                    <th style="text-align:right">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Datos de ejemplo (pueden borrarse) -->
+                  <tr data-min="30" data-categoria="Materia prima" data-estado="ok">
+                    <td>INV-001</td><td>Vinilo adhesivo</td><td>Materia prima</td>
+                    <td style="text-align:right">250</td><td>Metros</td>
+                    <td style="text-align:center"><span class="badge ok">Disponible</span></td>
+                    <td style="text-align:right; white-space:nowrap">
+                      <button class="btn btn-mov" data-tipo="entrada" title="Entrada"><i class="fas fa-plus-circle"></i></button>
+                      <button class="btn btn-mov" data-tipo="salida" title="Salida"><i class="fas fa-minus-circle"></i></button>
+                      <button class="btn btn-mov" data-tipo="ajuste" title="Ajuste"><i class="fas fa-sliders-h"></i></button>
+                      <button class="btn btn-del" title="Eliminar fila"><i class="fas fa-trash-alt"></i></button>
+                    </td>
+                  </tr>
+                  <tr data-min="80" data-categoria="Accesorio" data-estado="warn">
+                    <td>INV-002</td><td>Ojetes metálicos</td><td>Accesorio</td>
+                    <td style="text-align:right">60</td><td>Unidades</td>
+                    <td style="text-align:center"><span class="badge warn">Bajo stock</span></td>
+                    <td style="text-align:right; white-space:nowrap">
+                      <button class="btn btn-mov" data-tipo="entrada" title="Entrada"><i class="fas fa-plus-circle"></i></button>
+                      <button class="btn btn-mov" data-tipo="salida" title="Salida"><i class="fas fa-minus-circle"></i></button>
+                      <button class="btn btn-mov" data-tipo="ajuste" title="Ajuste"><i class="fas fa-sliders-h"></i></button>
+                      <button class="btn btn-del" title="Eliminar fila"><i class="fas fa-trash-alt"></i></button>
+                    </td>
+                  </tr>
+                  <tr data-min="10" data-categoria="Producto terminado" data-estado="danger">
+                    <td>INV-003</td><td>Roll-ups terminados</td><td>Producto terminado</td>
+                    <td style="text-align:right">0</td><td>Unidades</td>
+                    <td style="text-align:center"><span class="badge danger">Agotado</span></td>
+                    <td style="text-align:right; white-space:nowrap">
+                      <button class="btn btn-mov" data-tipo="entrada" title="Entrada"><i class="fas fa-plus-circle"></i></button>
+                      <button class="btn btn-mov" data-tipo="salida" title="Salida"><i class="fas fa-minus-circle"></i></button>
+                      <button class="btn btn-mov" data-tipo="ajuste" title="Ajuste"><i class="fas fa-sliders-h"></i></button>
+                      <button class="btn btn-del" title="Eliminar fila"><i class="fas fa-trash-alt"></i></button>
+                    </td>
+                  </tr>
+                  <!-- /Ejemplos -->
+                </tbody>
+              </table>
+            </div>
+
+            <div class="hint" style="margin-top:8px">
+              Exportar crea un CSV con columnas: <code>codigo,nombre,categoria,cantidad,unidad,stock_min</code>.
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Input oculto para importar CSV -->
+  <input type="file" id="fileCsv" accept=".csv" style="display:none">
+
+  <!-- Script autónomo sin endpoints nuevos -->
+  <script>
+    (function () {
+      const d = document;
+      const layout = d.getElementById('layout');
+      const sidebarBtn = d.getElementById('btnSidebar');
+
+      // ====== Toggle sidebar (desktop: colapsa; móvil: muestra/oculta) ======
+      function toggleSidebar(){
+        // móvil
+        if (window.matchMedia('(max-width: 720px)').matches){
+          layout.classList.toggle('show-sidebar');
+        } else {
+          layout.classList.toggle('is-collapsed');
+        }
+      }
+      sidebarBtn.addEventListener('click', toggleSidebar);
+
+      // Cerrar sidebar móvil al hacer click fuera
+      document.addEventListener('click', (e)=>{
+        if (!window.matchMedia('(max-width: 720px)').matches) return;
+        const insideSidebar = e.target.closest('.sidebar') || e.target.closest('#btnSidebar');
+        if(!insideSidebar){ layout.classList.remove('show-sidebar'); }
+      });
+
+      // ====== Utilidades ======
+      const norm = s => (s||'').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+      const toNum = s => parseFloat(String(s).replace(',','.')) || 0;
+
+      function estadoBadge(q, min){
+        if(q <= 0) return ['danger','Agotado'];
+        if(q <= min) return ['warn','Bajo stock'];
+        return ['ok','Disponible'];
+      }
+
+      function generarCodigoAuto(){
+        const cods = Array.from(d.querySelectorAll('#tablaInv tbody tr td:first-child'))
+          .map(td=> td.textContent.trim())
+          .map(c=> (c.match(/INV-(\d+)/)||[])[1])
+          .map(n=> parseInt(n||'0',10));
+        const next = (Math.max(0, ...cods)+1);
+        return 'INV-' + String(next).padStart(3,'0');
+      }
+
+      function crearFila({codigo, nombre, categoria, cantidad, unidad, stock_min}){
+        const tr = d.createElement('tr');
+        tr.dataset.min = stock_min || 0;
+        tr.dataset.categoria = categoria || '';
+        const [cls, txt] = estadoBadge(toNum(cantidad), toNum(stock_min||0));
+
+        tr.innerHTML = `
+          <td>${codigo || generarCodigoAuto()}</td>
+          <td>${nombre || ''}</td>
+          <td>${categoria || ''}</td>
+          <td style="text-align:right">${Number(cantidad||0)}</td>
+          <td>${unidad || ''}</td>
+          <td style="text-align:center"><span class="badge ${cls}">${txt}</span></td>
+          <td style="text-align:right; white-space:nowrap">
+            <button class="btn btn-mov" data-tipo="entrada" title="Entrada"><i class="fas fa-plus-circle"></i></button>
+            <button class="btn btn-mov" data-tipo="salida" title="Salida"><i class="fas fa-minus-circle"></i></button>
+            <button class="btn btn-mov" data-tipo="ajuste" title="Ajuste"><i class="fas fa-sliders-h"></i></button>
+            <button class="btn btn-del"  title="Eliminar fila"><i class="fas fa-trash-alt"></i></button>
+          </td>
+        `;
+        return tr;
+      }
+
+      function actualizarEstado(tr){
+        const qtyTd = tr.children[3];
+        const qty = toNum(qtyTd.textContent);
+        const min = toNum(tr.dataset.min||0);
+        const [cls, txt] = estadoBadge(qty, min);
+        const tdEstado = tr.children[5];
+        tdEstado.innerHTML = `<span class="badge ${cls}">${txt}</span>`;
+        tr.dataset.estado = cls;
+      }
+
+      // ====== Registrar Insumo (cliente) ======
+      const form = d.getElementById('formInsumo');
+      form.addEventListener('submit', (e)=>{
+        e.preventDefault();
+        const payload = {
+          codigo: d.getElementById('codigo').value.trim(),
+          nombre: d.getElementById('nombre').value.trim(),
+          categoria: d.getElementById('categoria').value,
+          cantidad: d.getElementById('cantidad').value,
+          unidad: d.getElementById('unidad').value,
+          stock_min: d.getElementById('minimo').value
+        };
+        const tr = crearFila(payload);
+        const tbody = d.querySelector('#tablaInv tbody');
+        tbody.appendChild(tr);
+        actualizarEstado(tr);
+        form.reset();
+        aplicarFiltros();
+      });
+
+      // ====== Movimientos por fila (entrada/salida/ajuste) ======
+      d.addEventListener('click', (ev)=>{
+        const btn = ev.target.closest('.btn-mov');
+        if(btn){
+          const tipo = btn.dataset.tipo;
+          const tr = btn.closest('tr');
+          const qtyTd = tr.children[3];
+          let qty = toNum(qtyTd.textContent);
+          let mensaje = tipo==='entrada' ? 'Cantidad de ENTRADA'
+                       : tipo==='salida' ? 'Cantidad de SALIDA'
+                       : 'Nueva cantidad (AJUSTE)';
+          const val = prompt(`${mensaje} para ${tr.children[1].textContent}:`, tipo==='ajuste' ? qty : '');
+          if(val===null) return;
+          const n = toNum(val);
+          if(isNaN(n) || n<0){ alert('Valor inválido.'); return; }
+
+          if(tipo==='entrada') qty += n;
+          else if(tipo==='salida') qty -= n;
+          else qty = n;
+
+          qtyTd.textContent = String(qty);
+          actualizarEstado(tr);
+        }
+
+        const del = ev.target.closest('.btn-del');
+        if(del){
+          const tr = del.closest('tr');
+          if(confirm('¿Eliminar este insumo de la tabla?')) tr.remove();
+        }
+      });
+
+      // ====== Filtros y búsqueda ======
+      const q = d.getElementById('q');
+      const fcat = d.getElementById('f-cat');
+      const fest = d.getElementById('f-estado');
+      const btnClear = d.getElementById('btnLimpiarFiltros');
+
+      function aplicarFiltros(){
+        const term = norm(q.value);
+        const cat = fcat.value;
+        const est = fest.value;
+        const rows = Array.from(d.querySelectorAll('#tablaInv tbody tr'));
+        let visibles = 0;
+
+        rows.forEach(tr=>{
+          const texto = norm(tr.textContent);
+          const okTerm = !term || texto.includes(term);
+          const okCat = !cat || tr.dataset.categoria === cat;
+          const okEst = !est || tr.dataset.estado === est;
+          const show = okTerm && okCat && okEst;
+          tr.style.display = show ? '' : 'none';
+          if(show) visibles++;
+        });
+
+        const tbody = d.querySelector('#tablaInv tbody');
+        let empty = tbody.querySelector('tr.__empty');
+        if(visibles===0){
+          if(!empty){
+            empty = d.createElement('tr');
+            empty.className='__empty';
+            empty.innerHTML = '<td colspan="7" class="empty">No hay resultados con los filtros aplicados.</td>';
+            tbody.appendChild(empty);
+          }
+        }else if(empty){ empty.remove(); }
+      }
+
+      [q,fcat,fest].forEach(el=> el.addEventListener('input', aplicarFiltros));
+      btnClear.addEventListener('click', ()=>{ q.value=''; fcat.value=''; fest.value=''; aplicarFiltros(); });
+      aplicarFiltros();
+
+      // ====== Ordenamiento ======
+      const toNumSort = s => {
+        const n = parseFloat(s.replace(/\./g,'').replace(',','.'));
+        return isNaN(n) ? s : n;
+      };
+      d.querySelectorAll('th[data-sort]').forEach(th=>{
+        let asc = true;
+        th.style.cursor='pointer';
+        th.title='Ordenar';
+        th.addEventListener('click', ()=>{
+          const idx = Array.from(th.parentNode.children).indexOf(th);
+          const cuerpo = d.querySelector('#tablaInv tbody');
+          const filas = Array.from(cuerpo.querySelectorAll('tr')).filter(tr=>!tr.classList.contains('__empty'));
+          filas.sort((a,b)=>{
+            const A = a.children[idx].innerText.trim();
+            const B = b.children[idx].innerText.trim();
+            const vA = toNumSort(A), vB = toNumSort(B);
+            if(typeof vA === 'number' && typeof vB === 'number'){
+              return asc ? (vA - vB) : (vB - vA);
+            }
+            return asc ? A.localeCompare(B) : B.localeCompare(A);
+          });
+          cuerpo.innerHTML='';
+          filas.forEach(tr=>cuerpo.appendChild(tr));
+          asc = !asc;
+        });
+      });
+
+      // ====== Exportar CSV (cliente) ======
+      function exportarCSV(){
+        const filas = Array.from(d.querySelectorAll('#tablaInv tbody tr')).filter(tr=>!tr.classList.contains('__empty'));
+        const header = ['codigo','nombre','categoria','cantidad','unidad','stock_min'];
+        const lines = [header.join(',')];
+        filas.forEach(tr=>{
+          const codigo = tr.children[0].innerText.trim();
+          const nombre = tr.children[1].innerText.trim();
+          const categoria = tr.children[2].innerText.trim();
+          const cantidad = tr.children[3].innerText.trim();
+          const unidad = tr.children[4].innerText.trim();
+          const stock_min = tr.dataset.min || '0';
+          const row = [codigo,nombre,categoria,cantidad,unidad,stock_min].map(v=>{
+            const s = String(v).replaceAll('"','""');
+            return /[",\n]/.test(s) ? `"${s}"` : s;
+          }).join(',');
+          lines.push(row);
+        });
+        const blob = new Blob([lines.join('\n')], {type:'text/csv;charset=utf-8;'});
+        const a = d.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'inventario_cambri.csv';
+        d.body.appendChild(a); a.click(); a.remove();
+      }
+      d.getElementById('btnExportar').addEventListener('click', exportarCSV);
+
+      // ====== Importar CSV (cliente) ======
+      const fileInput = d.getElementById('fileCsv');
+      d.getElementById('btnImportar').addEventListener('click', ()=> fileInput.click());
+      fileInput.addEventListener('change', (e)=>{
+        const file = e.target.files[0];
+        if(!file) return;
+        const reader = new FileReader();
+        reader.onload = function(){
+          try{
+            const texto = reader.result;
+            const lineas = texto.split(/\r?\n/).filter(Boolean);
+            const heads = lineas.shift().split(',').map(h=>h.trim().toLowerCase());
+            const req = ['codigo','nombre','categoria','cantidad','unidad','stock_min'];
+            const ok = req.every(r=> heads.includes(r));
+            if(!ok){ alert('CSV inválido. Debe incluir columnas: ' + req.join(', ')); return; }
+            const idx = Object.fromEntries(req.map(k=> [k, heads.indexOf(k)]));
+            const tbody = d.querySelector('#tablaInv tbody');
+
+            lineas.forEach(l=>{
+              const cells = l.match(/("([^"]|"")*"|[^,]+)/g) || [];
+              const val = s => String((cells[idx[s]]||'').replace(/^"|"$/g,'').replace(/""/g,'"')).trim();
+              const tr = crearFila({
+                codigo: val('codigo'), nombre: val('nombre'), categoria: val('categoria'),
+                cantidad: val('cantidad'), unidad: val('unidad'), stock_min: val('stock_min')
+              });
+              tbody.appendChild(tr);
+              actualizarEstado(tr);
+            });
+            aplicarFiltros();
+            fileInput.value='';
+            alert('Importación completada.');
+          }catch(err){
+            console.error(err);
+            alert('No se pudo importar el CSV.');
+          }
+        };
+        reader.readAsText(file, 'utf-8');
+      });
+
+      // ====== Inicializar estado de filas de ejemplo ======
+      d.querySelectorAll('#tablaInv tbody tr').forEach(tr=> actualizarEstado(tr));
+    })();
+  </script>
+</body>
+</html>

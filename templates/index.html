@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Cambrí - Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <!-- (Opcional) Íconos; si ya se cargan en otra parte, puedes retirar esta línea -->
+  <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div class="container">
+    <aside class="sidebar">
+      <div class="brand">Cambri</div>
+      <nav class="menu">
+       <!-- <a class="active">Pedidos</a> -->
+        <li><a href="{{ url_for('pedidos') }}"><i class="fas fa-box"></i> Pedidos</a></li>
+        <a href="{{ url_for('produccion') }}"><i class="fas fa-industry"></i> Producción</a>
+        <a href="{{ url_for('inventario') }}"><i class="fas fa-warehouse"></i> Inventario</a>
+        <a href="{{ url_for('reportes') }}"><i class="fas fa-chart-bar"></i> Reportes</a>
+      </nav>
+      <div class="logout">Cerrar sesión</div>
+    </aside>
+
+    <main class="main">
+      <header class="header">
+        <h1>Sistema de Gestión de Pedidos, Producción e Inventario Local</h1>
+      </header>
+
+      <section class="grid">
+        <!-- ====== Pedidos (se respeta el formato original) ====== -->
+        <div class="card pedidos">
+          <div class="card-title">Pedidos</div>
+          <div class="tabs">
+            <span>Registro de pedidos</span>
+            <span class="active">Consulta de pedidos</span>
+          </div>
+          <div class="search"><input placeholder="Buscar"></div>
+          <table class="table">
+            <thead><tr><th>Número</th><th>Cliente</th><th>Estado</th></tr></thead>
+            <tbody>
+              <tr>
+                <td>PED-1024</td>
+                <td>Montajes Andinos S.A.S.</td>
+                <td><span class="badge process">En proceso</span></td>
+              </tr>
+              <tr>
+                <td>PED-1023</td>
+                <td>TextilModa S.A.</td>
+                <td><span class="badge accepted">Aceptado</span></td>
+              </tr>
+              <tr>
+                <td>PED-1022</td>
+                <td>Creativa LTDA</td>
+                <td><span class="badge pending">Pendiente</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- ====== Inventario (se deja SOLO esta tarjeta grande) ====== -->
+        <div class="card inventory-chart">
+          <div class="card-title">Inventario</div>
+
+          <!-- Alertas de bajo stock -->
+          <div class="chart-legend" style="display:flex;flex-direction:column;gap:8px">
+            <div class="legend-item" style="display:flex;justify-content:space-between;align-items:center">
+              <div><span class="dot red"></span> <strong>Vinilo adhesivo blanco</strong> · Restante: 18 m</div>
+              <span class="badge" style="background:#fff7ed;border-color:#fed7aa;color:#9a3412">Bajo</span>
+            </div>
+            <div class="legend-item" style="display:flex;justify-content:space-between;align-items:center">
+              <div><span class="dot orange"></span> <strong>Lona PVC 13 oz</strong> · Restante: 10 m</div>
+              <span class="badge" style="background:#fee2e2;border-color:#fecaca;color:#991b1b">Crítico</span>
+            </div>
+          </div>
+
+          <!-- Sugerencias de reposición (utilidad en lugar de gráficos vacíos) -->
+          <div class="line-chart" style="padding:12px;display:grid;gap:8px;background:#fff;border:1px dashed #e6eaf5;border-radius:12px;margin-top:10px">
+            <div style="font-size:13px;color:#334155"><i class="fas fa-lightbulb"></i> Sugerencias de reposición</div>
+            <div style="display:flex;justify-content:space-between;gap:8px;font-size:13px">
+              <div>Vinilo adhesivo blanco</div>
+              <div class="badge" style="background:#e0e7ff;border-color:#c7d2fe;color:#1e3a8a">Orden sugerida: 50 m</div>
+            </div>
+            <div style="display:flex;justify-content:space-between;gap:8px;font-size:13px">
+              <div>Lona PVC 13 oz</div>
+              <div class="badge" style="background:#e0e7ff;border-color:#c7d2fe;color:#1e3a8a">Orden sugerida: 80 m</div>
+            </div>
+            <div style="font-size:12px;color:#64748b">Ir a <a href="{{ url_for('inventario') }}">Inventario</a> para registrar compras o ajustar mínimos.</div>
+          </div>
+        </div>
+
+        <!-- ====== Producción (small) – contenido reorganizado y compacto ====== -->
+        <div class="card">
+          <div class="card-title">Producción</div>
+          <!-- Se mantiene la clase bar-chart, pero se usa como contenedor de lista para no desbordar -->
+          <div class="bar-chart" style="display:grid;gap:8px;max-height:220px;overflow:auto">
+            <div style="display:flex;justify-content:space-between;align-items:center;border:1px solid #e6eaf5;border-radius:10px;padding:8px;background:#fff">
+              <div>
+                <strong>OP-1002 · Corte</strong>
+                <div style="font-size:12px;color:#64748b">Vinilo troquelado — 25 ud — Compromiso: 2025-10-31</div>
+              </div>
+              <span class="badge" style="background:#fef3c7;border-color:#fde68a;color:#92400e">En proceso</span>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;border:1px solid #e6eaf5;border-radius:10px;padding:8px;background:#fff">
+              <div>
+                <strong>OP-1001 · Impresión</strong>
+                <div style="font-size:12px;color:#64748b">Lona 300×200 cm — Compromiso: 2025-10-29</div>
+              </div>
+              <span class="badge" style="background:#dbeafe;border-color:#bfdbfe;color:#1e3a8a">Programada</span>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;border:1px solid #e6eaf5;border-radius:10px;padding:8px;background:#fff">
+              <div>
+                <strong>OP-1003 · Instalación</strong>
+                <div style="font-size:12px;color:#64748b">Vitrina — Compromiso: 2025-10-27</div>
+              </div>
+              <span class="badge" style="background:#fee2e2;border-color:#fecaca;color:#991b1b">Atrasada</span>
+            </div>
+
+            <div style="font-size:12px;color:#64748b;margin-top:4px">
+              Ir a <a href="{{ url_for('produccion') }}">Producción</a> para editar o crear órdenes.
+            </div>
+          </div>
+        </div>
+
+        <!-- >>> Se eliminó la segunda tarjeta small de Inventario como pediste <<< -->
+
+      </section>
+    </main>
+  </div>
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

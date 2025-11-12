@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Producción · Cambri</title>
+
+  <!-- (Opcional) hoja del proyecto; si no existe, igual funciona con los estilos embebidos -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+  <!-- Iconos -->
+  <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+
+  <!-- Estilos embebidos (azul/blanco, sidebar fijo, botones refinados) -->
+  <style>
+    :root{
+      --bg:#f5f8ff; --panel:#ffffff; --text:#0b1020; --muted:#5b6472;
+      --brand:#1e40af; --brand-2:#3b82f6; --accent:#0ea5e9;
+      --line:rgba(0,0,0,.08);
+
+      --ok:#16a34a; --warn:#d97706; --danger:#dc2626;
+
+      --sidebar-w: 260px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Inter,"Noto Sans",sans-serif}
+
+    /* Main */
+    .main{padding:20px 24px}
+    .header{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:16px}
+    h1{font-size:22px;margin:0}
+    .sub{color:var(--muted);font-size:13px}
+    .toolbar{display:flex;flex-wrap:wrap;gap:8px}
+
+    /* Botones más compactos y elegantes */
+    .btn{
+      border:1px solid var(--line);background:#fff;color:var(--text);
+      padding:8px 10px;border-radius:12px;cursor:pointer;
+      font-size:13px; /* << tipografía más pequeña */
+    }
+    .btn:hover{background:#f1f5ff}
+    .btn.brand{
+      background:linear-gradient(90deg,#dbeafe,#e0f2fe);
+      border-color:#bfdbfe;color:#0b1020
+    }
+    .btn.red{background:#fee2e2;border-color:#fecaca}
+    .btn.blue{background:#e0e7ff;border-color:#c7d2fe}
+
+    /* Tarjetas y tabla */
+    .grid{display:grid;grid-template-columns:1fr 2fr;gap:16px}
+    .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+    .card-title{padding:14px 16px;border-bottom:1px solid var(--line);font-weight:700;color:var(--brand)}
+    .card-body{padding:16px}
+    .form{display:grid;gap:10px}
+    .form label{font-size:12px;color:var(--muted)}
+    .form input,.form select,.form textarea{background:#fff;color:var(--text);border:1px solid #dbe3f3;border-radius:12px;padding:10px 12px;outline:none}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+    .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+    .filters input,.filters select{padding:8px 10px;border-radius:12px;border:1px solid #dbe3f3;background:#fff;color:var(--text)}
+
+    .table-wrap{overflow:auto;max-height:66vh;background:#fff;border:1px solid #e6eaf5;border-radius:12px}
+    table{width:100%;border-collapse:separate;border-spacing:0}
+    thead th{position:sticky;top:0;background:#f1f5ff;border-bottom:1px solid #e0e7ff;text-align:left;font-size:12px;color:#334155;padding:10px}
+    tbody td{border-bottom:1px solid #eef2ff;padding:10px;vertical-align:middle}
+    tr:hover td{background:#f8fafc}
+
+    .badge{padding:4px 8px;border-radius:999px;font-size:11px;border:1px solid #e5e7eb;white-space:nowrap}
+    .b-prog{background:#dbeafe;color:#1e3a8a;border-color:#bfdbfe}   /* Programada (azul) */
+    .b-proc{background:#fef3c7;color:#92400e;border-color:#fde68a}   /* En proceso (ámbar) */
+    .b-paus{background:#e5e7eb;color:#374151;border-color:#e5e7eb}   /* Pausada (gris) */
+    .b-fin {background:#dcfce7;color:#065f46;border-color:#bbf7d0}   /* Finalizada (verde) */
+    .b-late{background:#fee2e2;color:#991b1b;border-color:#fecaca}   /* Atrasada (rojo) */
+
+    .empty{padding:26px;color:var(--muted);text-align:center;background:#fff}
+    .hint{font-size:12px;color:var(--muted)}
+    .summary{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px}
+    .chip{background:#eef2ff;border:1px solid #e0e7ff;border-radius:999px;padding:6px 10px;font-size:12px}
+
+    /* Botón flotante “Volver al inicio” (esquina inferior derecha) */
+    .fab-return{
+      position:fixed;right:20px;bottom:20px;z-index:40;
+      display:inline-flex;align-items:center;gap:10px;
+      text-decoration:none;
+      background:linear-gradient(135deg,#1e40af,#3b82f6);
+      color:#fff;border-radius:999px;padding:10px 14px;
+      box-shadow:0 10px 20px rgba(30,64,175,.25);
+      border:1px solid rgba(255,255,255,.2);
+      font-size:13px;
+    }
+    .fab-return i{font-size:16px}
+    .fab-return:hover{filter:brightness(1.05)}
+
+    /* Responsive */
+    @media (max-width: 1080px){.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <!-- ==== Sidebar (idéntica al index) ==== -->
+    <aside class="sidebar">
+      <div class="brand">
+        <a href="{{ url_for('volver') }}" class="brand-link">Cambri</a>
+      </div>
+      <nav class="menu">
+        <a href="{{ url_for('pedidos') }}"><i class="fas fa-box"></i> Pedidos</a>
+        <a href="{{ url_for('produccion') }}" class="active"><i class="fas fa-industry"></i> Producción</a>
+        <a href="{{ url_for('inventario') }}"><i class="fas fa-warehouse"></i> Inventario</a>
+        <a href="{{ url_for('reportes') }}" class="active"><i class="fas fa-chart-bar"></i> Reportes</a>
+      </nav>
+      <div class="logout">Cerrar sesión</div>
+    </aside>
+
+
+    <!-- ===== Main ===== -->
+    <main class="main">
+      <header class="header">
+        <div>
+          <h1>Módulo de Producción</h1>
+          <div class="sub">Órdenes por áreas (impresión, laminado, corte, instalación), responsables y seguimiento.</div>
+        </div>
+        <div class="toolbar">
+          <button class="btn" id="btnImportar"><i class="fas fa-file-import"></i> Importar CSV</button>
+          <button class="btn brand" id="btnExportar"><i class="fas fa-file-export"></i> Exportar CSV</button>
+        </div>
+      </header>
+
+      <section class="grid">
+        <!-- ===== Registrar / Editar Orden ===== -->
+        <div class="card">
+          <div class="card-title">Registrar / Editar Orden</div>
+          <div class="card-body">
+            <form class="form" id="formOP" autocomplete="off">
+              <div class="row">
+                <div>
+                  <label for="pedido">Pedido asociado (ID)</label>
+                  <input id="pedido" type="text" placeholder="Ej: PED-1023" required>
+                </div>
+                <div>
+                  <label for="cliente">Cliente</label>
+                  <input id="cliente" type="text" placeholder="Empresa / Contacto" required>
+                </div>
+              </div>
+
+              <div class="row">
+                <div>
+                  <label for="area">Área</label>
+                  <select id="area" required>
+                    <option>Impresión</option>
+                    <option>Laminado</option>
+                    <option>Corte</option>
+                    <option>Instalación</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="responsable">Responsable</label>
+                  <select id="responsable" required>
+                    <option>Jefe de Producción</option>
+                    <option>Impresor/Instalador 1</option>
+                    <option>Impresor/Instalador 2</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="row">
+                <div>
+                  <label for="producto">Trabajo / Producto</label>
+                  <input id="producto" type="text" placeholder="Ej: Lona PVC 13 oz 300x200 cm" required>
+                </div>
+                <div>
+                  <label for="cantidad">Cantidad</label>
+                  <input id="cantidad" type="number" min="1" step="1" placeholder="1" required>
+                </div>
+              </div>
+
+              <div class="row">
+                <div>
+                  <label for="unidad">Unidad</label>
+                  <select id="unidad" required>
+                    <option>Unidades</option>
+                    <option>Metros</option>
+                    <option>Metros cuadrados</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="fecha">Fecha compromiso</label>
+                  <input id="fecha" type="date" required>
+                </div>
+              </div>
+
+              <div class="row">
+                <div>
+                  <label for="estado">Estado</label>
+                  <select id="estado">
+                    <option>Programada</option>
+                    <option>En proceso</option>
+                    <option>Pausada</option>
+                    <option>Finalizada</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="op_id">Orden (opcional)</label>
+                  <input id="op_id" type="text" placeholder="OP-1001">
+                </div>
+              </div>
+
+              <label for="obs">Observaciones</label>
+              <textarea id="obs" rows="2" placeholder="Notas: archivo listo, prueba de color, sitio de instalación, etc."></textarea>
+
+              <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:6px">
+                <button class="btn" type="reset"><i class="fas fa-undo"></i> Limpiar</button>
+                <!-- << botón guardar más pequeño -->
+                <button class="btn brand" id="btnGuardar" type="submit"><i class="fas fa-save"></i> Guardar orden</button>
+              </div>
+            </form>
+
+            <div class="summary">
+              <span class="chip" id="chipTotal">Órdenes: 0</span>
+              <span class="chip" id="chipProg">Programadas: 0</span>
+              <span class="chip" id="chipProc">En proceso: 0</span>
+              <span class="chip" id="chipPaus">Pausadas: 0</span>
+              <span class="chip" id="chipFin">Finalizadas: 0</span>
+              <span class="chip" id="chipLate">Atrasadas: 0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== Órdenes de Producción ===== -->
+        <div class="card">
+          <div class="card-title">Órdenes de Producción</div>
+          <div class="card-body" style="padding-top:8px">
+            <!-- Filtros -->
+            <div class="filters">
+              <input id="q" type="search" placeholder="Buscar por cliente, pedido, producto...">
+              <select id="f-estado">
+                <option value="">Todos los estados</option>
+                <option>Programada</option>
+                <option>En proceso</option>
+                <option>Pausada</option>
+                <option>Finalizada</option>
+              </select>
+              <select id="f-area">
+                <option value="">Todas las áreas</option>
+                <option>Impresión</option>
+                <option>Laminado</option>
+                <option>Corte</option>
+                <option>Instalación</option>
+              </select>
+              <input id="f-desde" type="date" title="Desde">
+              <input id="f-hasta" type="date" title="Hasta">
+              <button class="btn" id="btnLimpiarFiltros"><i class="fas fa-times"></i> Limpiar</button>
+            </div>
+
+            <!-- Tabla -->
+            <div class="table-wrap" role="region" aria-label="Tabla de órdenes" tabindex="0">
+              <table id="tablaOP">
+                <thead>
+                  <tr>
+                    <th data-sort="op">Orden</th>
+                    <th data-sort="pedido">Pedido</th>
+                    <th data-sort="cliente">Cliente</th>
+                    <th data-sort="area">Área</th>
+                    <th data-sort="producto">Trabajo</th>
+                    <th data-sort="cantidad" style="text-align:right">Cant.</th>
+                    <th>Unidad</th>
+                    <th data-sort="resp">Responsable</th>
+                    <th data-sort="fecha">Compromiso</th>
+                    <th>Estado</th>
+                    <th style="text-align:right">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Ejemplos Cambri (pueden borrarse) -->
+                  <tr>
+                    <td>OP-1001</td><td>PED-1002</td><td>TextilModa</td><td>Impresión</td>
+                    <td>Lona PVC 13 oz 300x200 cm</td><td style="text-align:right">1</td><td>Unidades</td>
+                    <td>Impresor/Instalador 1</td><td>2025-10-29</td>
+                    <td><span class="badge b-prog">Programada</span></td>
+                    <td style="text-align:right;white-space:nowrap">
+                      <button class="btn blue btn-edit" title="Editar"><i class="fas fa-edit"></i></button>
+                      <button class="btn red btn-del" title="Eliminar"><i class="fas fa-trash-alt"></i></button>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>OP-1002</td><td>PED-1003</td><td>Creativa LTDA</td><td>Corte</td>
+                    <td>Vinilo adhesivo troquelado (logotipos)</td><td style="text-align:right">25</td><td>Unidades</td>
+                    <td>Impresor/Instalador 2</td><td>2025-10-31</td>
+                    <td><span class="badge b-proc">En proceso</span></td>
+                    <td style="text-align:right;white-space:nowrap">
+                      <button class="btn blue btn-edit" title="Editar"><i class="fas fa-edit"></i></button>
+                      <button class="btn red btn-del" title="Eliminar"><i class="fas fa-trash-alt"></i></button>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>OP-1003</td><td>PED-1004</td><td>Fábrica Andina</td><td>Instalación</td>
+                    <td>Instalación gráfica en vitrina</td><td style="text-align:right">1</td><td>Unidades</td>
+                    <td>Jefe de Producción</td><td>2025-10-27</td>
+                    <td><span class="badge b-late">Atrasada</span></td>
+                    <td style="text-align:right;white-space:nowrap">
+                      <button class="btn blue btn-edit" title="Editar"><i class="fas fa-edit"></i></button>
+                      <button class="btn red btn-del" title="Eliminar"><i class="fas fa-trash-alt"></i></button>
+                    </td>
+                  </tr>
+                  <!-- /Ejemplos -->
+                </tbody>
+              </table>
+            </div>
+
+            <div class="hint" style="margin-top:8px">
+              Exportar/Importar CSV con columnas:
+              <code>orden,pedido,cliente,area,producto,cantidad,unidad,responsable,fecha,estado,observaciones</code>.
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Botón flotante: Volver al inicio -->
+  <a class="fab-return" href="{{ url_for('volver') }}" title="Volver al inicio">
+    <i class="fas fa-home"></i><span>Volver al inicio</span>
+  </a>
+
+  <!-- Script autónomo (sin endpoints nuevos) -->
+  <script>
+    (function(){
+      const d = document;
+      const $ = s => d.querySelector(s);
+      const $$ = s => Array.from(d.querySelectorAll(s));
+
+      // ===== Utilidades =====
+      const norm = s => (s||'').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+      const todayISO = ()=> new Date().toISOString().slice(0,10);
+
+      function genOP(){
+        const ids = $$('#tablaOP tbody tr td:first-child').map(td => (td.textContent||'').trim());
+        const nums = ids.map(id => (id.match(/OP-(\\d+)/)||[])[1]).map(n => parseInt(n||'1000',10));
+        const next = Math.max(1000, ...nums) + 1;
+        return 'OP-' + next;
+      }
+
+      function badgeEstado(estado, fecha){
+        const hoy = todayISO();
+        const late = (!['Finalizada'].includes(estado) && fecha && fecha < hoy);
+        if(late) return '<span class="badge b-late">Atrasada</span>';
+        if(estado==='Programada') return '<span class="badge b-prog">Programada</span>';
+        if(estado==='En proceso') return '<span class="badge b-proc">En proceso</span>';
+        if(estado==='Pausada')    return '<span class="badge b-paus">Pausada</span>';
+        return '<span class="badge b-fin">Finalizada</span>';
+      }
+
+      function actualizarResumen(){
+        const rows = $$('#tablaOP tbody tr').filter(tr=>!tr.classList.contains('__empty'));
+        const total = rows.length;
+        let prog=0, proc=0, paus=0, fin=0, late=0;
+        const hoy = todayISO();
+        rows.forEach(tr=>{
+          const est = tr.children[9].innerText.trim();
+          const fecha = tr.children[8].innerText.trim();
+          if(est.includes('Programada')) prog++;
+          else if(est.includes('En proceso')) proc++;
+          else if(est.includes('Pausada')) paus++;
+          else if(est.includes('Finalizada')) fin++;
+          if(!est.includes('Finalizada') && fecha && fecha < hoy) late++;
+        });
+        $('#chipTotal').textContent = 'Órdenes: ' + total;
+        $('#chipProg').textContent  = 'Programadas: ' + prog;
+        $('#chipProc').textContent  = 'En proceso: ' + proc;
+        $('#chipPaus').textContent  = 'Pausadas: ' + paus;
+        $('#chipFin').textContent   = 'Finalizadas: ' + fin;
+        $('#chipLate').textContent  = 'Atrasadas: ' + late;
+      }
+
+      function aplicarFiltros(){
+        const term = norm($('#q').value);
+        const fEst = $('#f-estado').value;
+        const fArea = $('#f-area').value;
+        const desde = $('#f-desde').value || null;
+        const hasta = $('#f-hasta').value || null;
+
+        const rows = $$('#tablaOP tbody tr');
+        let visibles = 0;
+
+        rows.forEach(tr=>{
+          if(tr.classList.contains('__empty')) return;
+          const id = tr.children[0].innerText;
+          const ped = tr.children[1].innerText;
+          const cli = tr.children[2].innerText;
+          const area = tr.children[3].innerText;
+          const prod = tr.children[4].innerText;
+          const resp = tr.children[7].innerText;
+          const fecha = tr.children[8].innerText;
+          const est = tr.children[9].innerText;
+
+          const texto = norm([id,ped,cli,area,prod,resp].join(' '));
+          const okTerm = !term || texto.includes(term);
+          const okEst  = !fEst || est.includes(fEst);
+          const okArea = !fArea || area===fArea;
+          const okDesde= !desde || fecha >= desde;
+          const okHasta= !hasta || fecha <= hasta;
+
+          const show = okTerm && okEst && okArea && okDesde && okHasta;
+          tr.style.display = show ? '' : 'none';
+          if(show) visibles++;
+        });
+
+        const tbody = $('#tablaOP tbody');
+        let empty = tbody.querySelector('tr.__empty');
+        if(visibles===0){
+          if(!empty){
+            empty = d.createElement('tr'); empty.className='__empty';
+            empty.innerHTML = '<td colspan="11" class="empty">No hay resultados con los filtros aplicados.</td>';
+            tbody.appendChild(empty);
+          }
+        }else if(empty){ empty.remove(); }
+      }
+
+      function ordenarPor(th, asc){
+        const idx = Array.from(th.parentNode.children).indexOf(th);
+        const cuerpo = $('#tablaOP tbody');
+        const filas = $$('#tablaOP tbody tr').filter(tr=>!tr.classList.contains('__empty'));
+        filas.sort((a,b)=>{
+          const A = a.children[idx].innerText.trim();
+          const B = b.children[idx].innerText.trim();
+          if(th.dataset.sort === 'cantidad'){
+            return asc ? (parseFloat(A)-parseFloat(B)) : (parseFloat(B)-parseFloat(A));
+          }
+          if(th.dataset.sort === 'fecha'){
+            return asc ? (new Date(A) - new Date(B)) : (new Date(B) - new Date(A));
+          }
+          return asc ? A.localeCompare(B) : B.localeCompare(A);
+        });
+        cuerpo.innerHTML=''; filas.forEach(tr=>cuerpo.appendChild(tr));
+      }
+
+      function agregarFila(op){
+        const tr = d.createElement('tr');
+        tr.innerHTML = `
+          <td>${op.orden}</td>
+          <td>${op.pedido}</td>
+          <td>${op.cliente}</td>
+          <td>${op.area}</td>
+          <td>${op.producto}</td>
+          <td style="text-align:right">${op.cantidad}</td>
+          <td>${op.unidad}</td>
+          <td>${op.responsable}</td>
+          <td>${op.fecha}</td>
+          <td>${badgeEstado(op.estado, op.fecha)}</td>
+          <td style="text-align:right;white-space:nowrap">
+            <button class="btn blue btn-edit" title="Editar"><i class="fas fa-edit"></i></button>
+            <button class="btn red btn-del" title="Eliminar"><i class="fas fa-trash-alt"></i></button>
+          </td>
+        `;
+        $('#tablaOP tbody').appendChild(tr);
+      }
+
+      function editarFila(tr){
+        $('#op_id').value = tr.children[0].innerText;
+        $('#pedido').value = tr.children[1].innerText;
+        $('#cliente').value = tr.children[2].innerText;
+        $('#area').value = tr.children[3].innerText;
+        $('#producto').value = tr.children[4].innerText;
+        $('#cantidad').value = tr.children[5].innerText;
+        $('#unidad').value = tr.children[6].innerText;
+        $('#responsable').value = tr.children[7].innerText;
+        $('#fecha').value = tr.children[8].innerText;
+
+        const estTxt = tr.children[9].innerText.trim();
+        let est = 'Programada';
+        if(estTxt.includes('En proceso')) est = 'En proceso';
+        else if(estTxt.includes('Pausada')) est = 'Pausada';
+        else if(estTxt.includes('Finalizada')) est = 'Finalizada';
+        $('#estado').value = est;
+
+        window.scrollTo({top:0, behavior:'smooth'});
+      }
+
+      // Guardar orden (botón más pequeño ya aplicado vía CSS)
+      $('#formOP').addEventListener('submit', (ev)=>{
+        ev.preventDefault();
+        const op = {
+          orden: $('#op_id').value.trim() || genOP(),
+          pedido: $('#pedido').value.trim(),
+          cliente: $('#cliente').value.trim(),
+          area: $('#area').value,
+          producto: $('#producto').value.trim(),
+          cantidad: parseInt($('#cantidad').value||'0',10),
+          unidad: $('#unidad').value,
+          responsable: $('#responsable').value,
+          fecha: $('#fecha').value,
+          estado: $('#estado').value,
+          observaciones: $('#obs').value.trim()
+        };
+        const rows = $$('#tablaOP tbody tr').filter(tr=>!tr.classList.contains('__empty'));
+        const ya = rows.find(tr => tr.children[0].innerText.trim() === op.orden);
+        if(ya) ya.remove();
+        agregarFila(op);
+        aplicarFiltros(); actualizarResumen();
+        ev.target.reset();
+      });
+
+      // Delegación: editar / eliminar
+      document.addEventListener('click', (e)=>{
+        const edit = e.target.closest('.btn-edit');
+        const del  = e.target.closest('.btn-del');
+        if(edit){
+          const tr = edit.closest('tr');
+          editarFila(tr);
+        }
+        if(del){
+          const tr = del.closest('tr');
+          if(confirm('¿Eliminar esta orden?')){ tr.remove(); aplicarFiltros(); actualizarResumen(); }
+        }
+      });
+
+      // Filtros
+      ['input','change'].forEach(evt=>{
+        $('#q').addEventListener(evt, aplicarFiltros);
+        $('#f-estado').addEventListener(evt, aplicarFiltros);
+        $('#f-area').addEventListener(evt, aplicarFiltros);
+        $('#f-desde').addEventListener(evt, aplicarFiltros);
+        $('#f-hasta').addEventListener(evt, aplicarFiltros);
+      });
+      $('#btnLimpiarFiltros').addEventListener('click', ()=>{
+        $('#q').value=''; $('#f-estado').value=''; $('#f-area').value='';
+        $('#f-desde').value=''; $('#f-hasta').value='';
+        aplicarFiltros();
+      });
+
+      // Ordenamiento
+      $$('#tablaOP thead th[data-sort]').forEach(th=>{
+        let asc = true;
+        th.style.cursor='pointer'; th.title='Ordenar';
+        th.addEventListener('click', ()=>{ ordenarPor(th, asc); asc = !asc; });
+      });
+
+      // Exportar CSV (botón ya con tipografía más pequeña)
+      function exportarCSV(){
+        const rows = $$('#tablaOP tbody tr').filter(tr=>!tr.classList.contains('__empty'));
+        const header = ['orden','pedido','cliente','area','producto','cantidad','unidad','responsable','fecha','estado','observaciones'];
+        const lines = [header.join(',')];
+        rows.forEach(tr=>{
+          const orden=tr.children[0].innerText.trim();
+          const pedido=tr.children[1].innerText.trim();
+          const cliente=tr.children[2].innerText.trim();
+          const area=tr.children[3].innerText.trim();
+          const producto=tr.children[4].innerText.trim();
+          const cantidad=tr.children[5].innerText.trim();
+          const unidad=tr.children[6].innerText.trim();
+          const responsable=tr.children[7].innerText.trim();
+          const fecha=tr.children[8].innerText.trim();
+          let est='Programada';
+          const estTxt = tr.children[9].innerText.trim();
+          if(estTxt.includes('En proceso')) est='En proceso';
+          else if(estTxt.includes('Pausada')) est='Pausada';
+          else if(estTxt.includes('Finalizada')) est='Finalizada';
+          const obs='';
+          const row=[orden,pedido,cliente,area,producto,cantidad,unidad,responsable,fecha,est,obs].map(v=>{
+            const s=String(v).replaceAll('"','""'); return /[",\n]/.test(s)?`"${s}"`:s;
+          }).join(',');
+          lines.push(row);
+        });
+        const blob=new Blob([lines.join('\n')],{type:'text/csv;charset=utf-8;'});
+        const a=d.createElement('a'); a.href=URL.createObjectURL(blob); a.download='produccion_cambri.csv'; d.body.appendChild(a); a.click(); a.remove();
+      }
+      $('#btnExportar').addEventListener('click', exportarCSV);
+
+      // Importar CSV
+      const fileInput = d.createElement('input');
+      fileInput.type='file'; fileInput.accept='.csv'; fileInput.style.display='none'; document.body.appendChild(fileInput);
+      $('#btnImportar').addEventListener('click', ()=> fileInput.click());
+      fileInput.addEventListener('change', (e)=>{
+        const file = e.target.files[0]; if(!file) return;
+        const reader = new FileReader();
+        reader.onload = function(){
+          try{
+            const text = reader.result;
+            const lines = text.split(/\r?\n/).filter(Boolean);
+            const heads = lines.shift().split(',').map(h=>h.trim().toLowerCase());
+            const req = ['orden','pedido','cliente','area','producto','cantidad','unidad','responsable','fecha','estado','observaciones'];
+            const ok = req.every(r=> heads.includes(r));
+            if(!ok){ alert('CSV inválido. Debe incluir: '+req.join(', ')); return; }
+            const idx = Object.fromEntries(req.map(k=> [k, heads.indexOf(k)]));
+            lines.forEach(l=>{
+              const cells = l.match(/("([^"]|"")*"|[^,]+)/g) || [];
+              const val = s => String((cells[idx[s]]||'').replace(/^"|"$/g,'').replace(/""/g,'"')).trim();
+              const op = {
+                orden: val('orden') || genOP(),
+                pedido: val('pedido'),
+                cliente: val('cliente'),
+                area: val('area') || 'Impresión',
+                producto: val('producto'),
+                cantidad: parseInt(val('cantidad')||'0',10),
+                unidad: val('unidad') || 'Unidades',
+                responsable: val('responsable') || 'Jefe de Producción',
+                fecha: val('fecha'),
+                estado: val('estado') || 'Programada',
+                observaciones: val('observaciones') || ''
+              };
+              const rows = $$('#tablaOP tbody tr').filter(tr=>!tr.classList.contains('__empty'));
+              const ya = rows.find(tr => tr.children[0].innerText.trim() === op.orden);
+              if(ya) ya.remove();
+              agregarFila(op);
+            });
+            aplicarFiltros(); actualizarResumen();
+            fileInput.value='';
+            alert('Importación completada.');
+          }catch(err){
+            console.error(err); alert('No se pudo importar el CSV.');
+          }
+        };
+        reader.readAsText(file,'utf-8');
+      });
+
+      // Inicial
+      actualizarResumen();
+      aplicarFiltros();
+    })();
+  </script>
+</body>
+</html>

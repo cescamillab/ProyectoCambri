@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Pedidos · Cambrí</title>
+
+  <!-- (Opcional) hoja del proyecto; si no existe, igual funciona con los estilos embebidos -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+  <!-- Iconos -->
+  <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+
+  <!-- Estilos embebidos (paleta azul/blanco + sidebar colapsable) -->
+  <style>
+    :root{
+      --bg:#f5f8ff; --panel:#ffffff; --text:#0b1020; --muted:#5b6472;
+      --brand:#1e40af; --brand-2:#3b82f6; --accent:#0ea5e9;
+      --line:rgba(0,0,0,.08);
+      --ok:#16a34a; --warn:#d97706; --pend:#2563eb;
+
+      --sidebar-w: 260px;
+      --sidebar-w-collapsed: 72px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Inter,"Noto Sans",sans-serif}
+
+    /* Layout */
+    .container{min-height:100%;display:grid;grid-template-columns: var(--sidebar-w) 1fr;transition:grid-template-columns .25s ease}
+    .container.is-collapsed{grid-template-columns: var(--sidebar-w-collapsed) 1fr}
+
+    /* Sidebar */
+    .sidebar{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow:hidden}
+    .brand{padding:18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+    .brand .logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--brand),var(--brand-2));display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:900}
+    .brand-link{font-weight:800;font-size:20px;letter-spacing:.2px;color:var(--brand);text-decoration:none;white-space:nowrap}
+    .menu{display:flex;flex-direction:column;padding:10px}
+    .menu a{color:var(--muted);text-decoration:none;padding:10px 14px;border-radius:12px;margin:4px 8px;display:flex;gap:12px;align-items:center;border:1px solid transparent}
+    .menu a:hover{background:#eef2ff;color:var(--brand);border-color:#e5e7eb}
+    .menu a.active{background:#e0e7ff;color:var(--brand);border-color:#c7d2fe;font-weight:600}
+    .menu .label{white-space:nowrap}
+    .logout{margin:auto 16px 16px;padding:10px 14px;border-radius:10px;color:var(--muted);text-align:center;border:1px dashed var(--line)}
+    /* Colapso: oculta textos, deja iconos */
+    .container.is-collapsed .brand-link{display:none}
+    .container.is-collapsed .menu .label{display:none}
+    .container.is-collapsed .logout{display:none}
+
+    /* Main */
+    .main{padding:20px 24px}
+    .header{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:16px}
+    .h-left{display:flex;align-items:center;gap:10px}
+    .toggle{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--brand);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+    .toggle:hover{background:#eef2ff}
+    h1{font-size:22px;margin:0}
+    .sub{color:var(--muted);font-size:13px}
+    .toolbar{display:flex;flex-wrap:wrap;gap:10px}
+    .btn{border:1px solid var(--line);background:#fff;color:var(--text);padding:10px 12px;border-radius:12px;cursor:pointer}
+    .btn:hover{background:#f1f5ff}
+    .btn.brand{background:linear-gradient(90deg,#dbeafe,#e0f2fe);border-color:#bfdbfe;color:#0b1020}
+    .btn.red{background:#fee2e2;border-color:#fecaca}
+    .btn.green{background:#dcfce7;border-color:#bbf7d0}
+    .btn.blue{background:#e0e7ff;border-color:#c7d2fe}
+
+    .grid{display:grid;grid-template-columns:1fr 2fr;gap:16px}
+    .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+    .card-title{padding:14px 16px;border-bottom:1px solid var(--line);font-weight:700;color:var(--brand)}
+    .card-body{padding:16px}
+    .form{display:grid;gap:10px}
+    .form label{font-size:12px;color:var(--muted)}
+    .form input,.form select,.form textarea{background:#fff;color:var(--text);border:1px solid #dbe3f3;border-radius:12px;padding:10px 12px;outline:none}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+    .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+    .filters input,.filters select{padding:8px 10px;border-radius:12px;border:1px solid #dbe3f3;background:#fff;color:var(--text)}
+
+    .table-wrap{overflow:auto;max-height:66vh;background:#fff;border:1px solid #e6eaf5;border-radius:12px}
+    table{width:100%;border-collapse:separate;border-spacing:0}
+    thead th{position:sticky;top:0;background:#f1f5ff;border-bottom:1px solid #e0e7ff;text-align:left;font-size:12px;color:#334155;padding:10px}
+    tbody td{border-bottom:1px solid #eef2ff;padding:10px;vertical-align:middle}
+    tr:hover td{background:#f8fafc}
+
+    .badge{padding:4px 8px;border-radius:999px;font-size:11px;border:1px solid #e5e7eb;white-space:nowrap}
+    .b-pend{background:#dbeafe;color:#1e3a8a;border-color:#bfdbfe} /* pendiente (azul) */
+    .b-acep{background:#dcfce7;color:#065f46;border-color:#bbf7d0} /* aceptado (verde) */
+    .b-proc{background:#fef3c7;color:#92400e;border-color:#fde68a} /* en proceso (ámbar) */
+
+    .empty{padding:26px;color:var(--muted);text-align:center;background:#fff}
+    .hint{font-size:12px;color:var(--muted)}
+
+    .summary{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px}
+    .chip{background:#eef2ff;border:1px solid #e0e7ff;border-radius:999px;padding:6px 10px;font-size:12px}
+
+    /* Select de estado coloreado */
+    select.estado{
+      border:none;border-radius:999px;padding:6px 10px;font-weight:600;color:#fff;cursor:pointer;
+    }
+    .estado.pend{background:#2563eb}
+    .estado.acep{background:#16a34a}
+    .estado.proc{background:#d97706;color:#2b2b2b}
+
+    /* Responsive */
+    @media (max-width: 1080px){.grid{grid-template-columns:1fr}}
+    @media (max-width: 720px){
+      .container{grid-template-columns: var(--sidebar-w-collapsed) 1fr}
+      .sidebar{position:fixed;left:0;top:0;bottom:0;z-index:50;transform:translateX(-100%);transition:transform .25s ease}
+      .container.show-sidebar .sidebar{transform:none}
+      .main{padding:16px}
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container" id="layout">
+    <!-- ===== Sidebar ===== -->
+    <aside class="sidebar" role="navigation" aria-label="Menú principal">
+      <div class="brand">
+        <div class="logo">C</div>
+        <a href="{{ url_for('volver') }}" class="brand-link" title="Volver al inicio">Cambrí</a>
+      </div>
+      <nav class="menu">
+        <a href="{{ url_for('pedidos') }}" class="active"><i class="fas fa-box"></i> <span class="label">Pedidos</span></a>
+        <a href="{{ url_for('produccion') }}"><i class="fas fa-industry"></i> <span class="label">Producción</span></a>
+        <a href="{{ url_for('inventario') }}"><i class="fas fa-warehouse"></i> <span class="label">Inventario</span></a>
+        <a href="{{ url_for('reportes') }}"><i class="fas fa-chart-bar"></i> <span class="label">Reportes</span></a>
+      </nav>
+      <div class="logout"><i class="fas fa-sign-out-alt"></i> Cerrar sesión</div>
+    </aside>
+
+    <!-- ===== Main ===== -->
+    <main class="main">
+      <header class="header">
+        <div class="h-left">
+          <button class="toggle" id="btnSidebar" aria-label="Alternar menú"><i class="fas fa-bars"></i></button>
+          <div>
+            <h1>Módulo de Pedidos</h1>
+            <div class="sub">Alta, edición de estado, filtros, totales y exportación en cliente.</div>
+          </div>
+        </div>
+        <div class="toolbar">
+          <button class="btn" id="btnImportar"><i class="fas fa-file-import"></i> Importar CSV</button>
+          <button class="btn brand" id="btnExportar"><i class="fas fa-file-export"></i> Exportar CSV</button>
+          <button class="btn blue" id="btnNuevo"><i class="fas fa-plus"></i> Nuevo pedido</button>
+          <button class="btn red" id="btnBorrarTodo"><i class="fas fa-trash-alt"></i> Vaciar tabla</button>
+        </div>
+      </header>
+
+      <section class="grid">
+        <!-- ===== Registrar / Editar Pedido ===== -->
+        <div class="card">
+          <div class="card-title">Registrar / Editar Pedido</div>
+          <div class="card-body">
+            <form class="form" id="formPedido" autocomplete="off">
+              <div class="row">
+                <div>
+                  <label for="cliente">Cliente</label>
+                  <input id="cliente" type="text" placeholder="Nombre o empresa" required>
+                </div>
+                <div>
+                  <label for="contacto">Contacto</label>
+                  <input id="contacto" type="text" placeholder="Correo o teléfono" required>
+                </div>
+              </div>
+
+              <div class="row">
+                <div>
+                  <label for="fecha">Fecha de registro</label>
+                  <input id="fecha" type="date" required>
+                </div>
+                <div>
+                  <label for="costo">Costo</label>
+                  <input id="costo" type="number" min="0" step="0.01" placeholder="0.00" required>
+                </div>
+              </div>
+
+              <div class="row">
+                <div>
+                  <label for="estado">Estado</label>
+                  <select id="estado" class="estado pend">
+                    <option>Pendiente</option>
+                    <option>Aceptado</option>
+                    <option>En proceso</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="id_manual">ID (opcional)</label>
+                  <input id="id_manual" type="text" placeholder="PED-0012">
+                </div>
+              </div>
+
+              <label for="descripcion">Descripción</label>
+              <textarea id="descripcion" rows="2" placeholder="Detalle del pedido" required></textarea>
+
+              <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:6px">
+                <button class="btn" type="reset"><i class="fas fa-undo"></i> Limpiar</button>
+                <button class="btn brand" type="submit"><i class="fas fa-save"></i> Guardar Pedido</button>
+              </div>
+            </form>
+
+            <div class="summary">
+              <span class="chip" id="chipTotal">Total pedidos: 0</span>
+              <span class="chip" id="chipPend"><i class="fas fa-circle" style="font-size:8px;color:#2563eb"></i> Pendientes: 0</span>
+              <span class="chip" id="chipAcep"><i class="fas fa-circle" style="font-size:8px;color:#16a34a"></i> Aceptados: 0</span>
+              <span class="chip" id="chipProc"><i class="fas fa-circle" style="font-size:8px;color:#d97706"></i> En proceso: 0</span>
+              <span class="chip" id="chipMonto">Monto total: $0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== Pedidos Registrados ===== -->
+        <div class="card">
+          <div class="card-title">Pedidos Registrados</div>
+          <div class="card-body" style="padding-top:8px">
+            <!-- Filtros -->
+            <div class="filters">
+              <input id="q" type="search" placeholder="Buscar por cliente, contacto o descripción...">
+              <select id="f-estado">
+                <option value="">Todos los estados</option>
+                <option value="Pendiente">Pendiente</option>
+                <option value="Aceptado">Aceptado</option>
+                <option value="En proceso">En proceso</option>
+              </select>
+              <input id="f-desde" type="date" title="Desde">
+              <input id="f-hasta" type="date" title="Hasta">
+              <button class="btn" id="btnLimpiarFiltros"><i class="fas fa-times"></i> Limpiar</button>
+            </div>
+
+            <!-- Tabla -->
+            <div class="table-wrap" role="region" aria-label="Tabla de pedidos" tabindex="0">
+              <table id="tablaPedidos">
+                <thead>
+                  <tr>
+                    <th data-sort="id">ID</th>
+                    <th data-sort="cliente">Cliente</th>
+                    <th>Estado</th>
+                    <th data-sort="contacto">Contacto</th>
+                    <th data-sort="fecha">Fecha</th>
+                    <th data-sort="costo" style="text-align:right">Costo</th>
+                    <th data-sort="descripcion">Descripción</th>
+                    <th style="text-align:right">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Ejemplos (pueden eliminarse) -->
+                  <tr>
+                    <td>PED-1001</td><td>Maria Inc.</td>
+                    <td><span class="badge b-pend">Pendiente</span></td>
+                    <td>maria@inc.com</td><td>2025-10-20</td>
+                    <td style="text-align:right">$250000</td><td>Pedido de lonas impresas</td>
+                    <td style="text-align:right;white-space:nowrap">
+                      <button class="btn btn-edit blue" title="Editar"><i class="fas fa-edit"></i></button>
+                      <button class="btn btn-del red" title="Eliminar"><i class="fas fa-trash-alt"></i></button>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>PED-1002</td><td>TextilModa</td>
+                    <td><span class="badge b-acep">Aceptado</span></td>
+                    <td>ventas@textilmoda.com</td><td>2025-10-23</td>
+                    <td style="text-align:right">$410000</td><td>Uniformes empresariales</td>
+                    <td style="text-align:right;white-space:nowrap">
+                      <button class="btn btn-edit blue" title="Editar"><i class="fas fa-edit"></i></button>
+                      <button class="btn btn-del red" title="Eliminar"><i class="fas fa-trash-alt"></i></button>
+                    </td>
+                  </tr>
+                  <!-- /Ejemplos -->
+                </tbody>
+              </table>
+            </div>
+
+            <div class="hint" style="margin-top:8px">
+              Exportar/Importar CSV con columnas:
+              <code>id,cliente,estado,contacto,fecha,costo,descripcion</code>.
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Input oculto para importar CSV -->
+  <input type="file" id="fileCsv" accept=".csv" style="display:none">
+
+  <!-- Script autónomo (sin endpoints nuevos) -->
+  <script>
+    (function(){
+      const d = document;
+      const layout = d.getElementById('layout');
+      const $ = sel => d.querySelector(sel);
+      const $$ = sel => Array.from(d.querySelectorAll(sel));
+
+      // ===== Sidebar toggle =====
+      $('#btnSidebar').addEventListener('click', ()=>{
+        if (window.matchMedia('(max-width: 720px)').matches){
+          layout.classList.toggle('show-sidebar');
+        } else {
+          layout.classList.toggle('is-collapsed');
+        }
+      });
+      document.addEventListener('click',(e)=>{
+        if (!window.matchMedia('(max-width: 720px)').matches) return;
+        const inside = e.target.closest('.sidebar') || e.target.closest('#btnSidebar');
+        if(!inside){ layout.classList.remove('show-sidebar'); }
+      });
+
+      // ===== Utilidades =====
+      const toNum = v => parseFloat(String(v).replace(/[^\d.-]/g,'')) || 0;
+      const fmtMoney = n => '$' + (Math.round(n).toString());
+      const norm = s => (s||'').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+
+      function generarId(){
+        const ids = $$('#tablaPedidos tbody tr td:first-child').map(td => (td.textContent||'').trim());
+        const nums = ids.map(id => (id.match(/PED-(\d+)/)||[])[1]).map(n => parseInt(n||'0',10));
+        const next = Math.max(1000, ...nums) + 1;
+        return 'PED-' + next;
+      }
+
+      function badgeEstado(estado){
+        if(estado==='Aceptado') return '<span class="badge b-acep">Aceptado</span>';
+        if(estado==='En proceso') return '<span class="badge b-proc">En proceso</span>';
+        return '<span class="badge b-pend">Pendiente</span>';
+      }
+
+      function actualizarResumen(){
+        const rows = $$('#tablaPedidos tbody tr').filter(tr=>!tr.classList.contains('__empty'));
+        const total = rows.length;
+        let pend=0, acep=0, proc=0, monto=0;
+        rows.forEach(tr=>{
+          const est = tr.children[2].innerText.trim();
+          if(est.includes('Pendiente')) pend++;
+          else if(est.includes('Aceptado')) acep++;
+          else if(est.includes('En proceso')) proc++;
+          monto += toNum(tr.children[5].innerText);
+        });
+        $('#chipTotal').textContent = 'Total pedidos: ' + total;
+        $('#chipPend').innerHTML = '<i class="fas fa-circle" style="font-size:8px;color:#2563eb"></i> Pendientes: ' + pend;
+        $('#chipAcep').innerHTML = '<i class="fas fa-circle" style="font-size:8px;color:#16a34a"></i> Aceptados: ' + acep;
+        $('#chipProc').innerHTML = '<i class="fas fa-circle" style="font-size:8px;color:#d97706"></i> En proceso: ' + proc;
+        $('#chipMonto').textContent = 'Monto total: ' + fmtMoney(monto);
+      }
+
+      function aplicarFiltros(){
+        const term = norm($('#q').value);
+        const estado = $('#f-estado').value;
+        const desde = $('#f-desde').value ? new Date($('#f-desde').value) : null;
+        const hasta = $('#f-hasta').value ? new Date($('#f-hasta').value) : null;
+
+        const rows = $$('#tablaPedidos tbody tr');
+        let visibles = 0;
+
+        rows.forEach(tr=>{
+          if(tr.classList.contains('__empty')) return;
+          const id = tr.children[0].innerText;
+          const cliente = tr.children[1].innerText;
+          const est = tr.children[2].innerText;
+          const contacto = tr.children[3].innerText;
+          const fecha = tr.children[4].innerText;
+          const desc = tr.children[6].innerText;
+
+          const texto = norm([id,cliente,contacto,desc].join(' '));
+          const okTerm = !term || texto.includes(term);
+          const okEst = !estado || est.includes(estado);
+          const f = new Date(fecha);
+          const okDesde = !desde || f >= desde;
+          const okHasta = !hasta || f <= hasta;
+
+          const show = okTerm && okEst && okDesde && okHasta;
+          tr.style.display = show ? '' : 'none';
+          if(show) visibles++;
+        });
+
+        const tbody = $('#tablaPedidos tbody');
+        let empty = tbody.querySelector('tr.__empty');
+        if(visibles===0){
+          if(!empty){
+            empty = d.createElement('tr'); empty.className='__empty';
+            empty.innerHTML = '<td colspan="8" class="empty">No hay resultados con los filtros aplicados.</td>';
+            tbody.appendChild(empty);
+          }
+        }else if(empty){ empty.remove(); }
+      }
+
+      function ordenarPor(th, asc){
+        const idx = Array.from(th.parentNode.children).indexOf(th);
+        const cuerpo = $('#tablaPedidos tbody');
+        const filas = $$('#tablaPedidos tbody tr').filter(tr=>!tr.classList.contains('__empty'));
+        filas.sort((a,b)=>{
+          const A = a.children[idx].innerText.trim();
+          const B = b.children[idx].innerText.trim();
+          if(th.dataset.sort === 'costo'){
+            const nA = toNum(A), nB = toNum(B);
+            return asc ? (nA - nB) : (nB - nA);
+          }
+          if(th.dataset.sort === 'fecha'){
+            return asc ? (new Date(A) - new Date(B)) : (new Date(B) - new Date(A));
+          }
+          return asc ? A.localeCompare(B) : B.localeCompare(A);
+        });
+        cuerpo.innerHTML='';
+        filas.forEach(tr=>cuerpo.appendChild(tr));
+      }
+
+      function agregarFila(p){
+        const tr = d.createElement('tr');
+        tr.innerHTML = `
+          <td>${p.id}</td>
+          <td>${p.cliente}</td>
+          <td>${badgeEstado(p.estado)}</td>
+          <td>${p.contacto}</td>
+          <td>${p.fecha}</td>
+          <td style="text-align:right">${fmtMoney(p.costo)}</td>
+          <td>${p.descripcion}</td>
+          <td style="text-align:right;white-space:nowrap">
+            <button class="btn btn-edit blue" title="Editar"><i class="fas fa-edit"></i></button>
+            <button class="btn btn-del red" title="Eliminar"><i class="fas fa-trash-alt"></i></button>
+          </td>
+        `;
+        $('#tablaPedidos tbody').appendChild(tr);
+      }
+
+      function editarFila(tr){
+        // Carga los valores al formulario para edición rápida
+        $('#id_manual').value = tr.children[0].innerText;
+        $('#cliente').value = tr.children[1].innerText;
+        $('#contacto').value = tr.children[3].innerText;
+        $('#fecha').value = tr.children[4].innerText;
+        $('#costo').value = toNum(tr.children[5].innerText);
+        $('#descripcion').value = tr.children[6].innerText;
+
+        const est = tr.children[2].innerText.trim();
+        const select = $('#estado');
+        select.value = est;
+        select.classList.remove('pend','acep','proc');
+        if(est==='Pendiente') select.classList.add('pend');
+        else if(est==='Aceptado') select.classList.add('acep');
+        else select.classList.add('proc');
+
+        // Scroll a formulario
+        window.scrollTo({top:0, behavior:'smooth'});
+      }
+
+      // ===== Eventos =====
+
+      // Estado coloreado en el formulario
+      $('#estado').addEventListener('change', (e)=>{
+        const v = e.target.value;
+        e.target.classList.remove('pend','acep','proc');
+        if(v==='Pendiente') e.target.classList.add('pend');
+        else if(v==='Aceptado') e.target.classList.add('acep');
+        else e.target.classList.add('proc');
+      });
+
+      // Guardar pedido
+      $('#formPedido').addEventListener('submit', (ev)=>{
+        ev.preventDefault();
+        const p = {
+          id: ($('#id_manual').value.trim() || generarId()),
+          cliente: $('#cliente').value.trim(),
+          contacto: $('#contacto').value.trim(),
+          fecha: $('#fecha').value,
+          costo: parseFloat($('#costo').value || '0'),
+          estado: $('#estado').value,
+          descripcion: $('#descripcion').value.trim()
+        };
+        // Si ya existe ID, reemplaza fila
+        const rows = $$('#tablaPedidos tbody tr').filter(tr=>!tr.classList.contains('__empty'));
+        const ya = rows.find(tr => tr.children[0].innerText.trim() === p.id);
+        if(ya){ ya.remove(); }
+        agregarFila(p);
+        aplicarFiltros();
+        actualizarResumen();
+        ev.target.reset();
+        $('#estado').classList.remove('acep','proc'); $('#estado').classList.add('pend');
+      });
+
+      // Botón nuevo = limpia y autogenera ID
+      $('#btnNuevo').addEventListener('click', ()=>{
+        $('#formPedido').reset();
+        $('#id_manual').value = generarId();
+        $('#estado').value = 'Pendiente';
+        $('#estado').classList.remove('acep','proc'); $('#estado').classList.add('pend');
+        $('#cliente').focus();
+      });
+
+      // Delegación de eventos para editar / borrar
+      document.addEventListener('click', (e)=>{
+        const edit = e.target.closest('.btn-edit');
+        const del  = e.target.closest('.btn-del');
+        if(edit){
+          const tr = edit.closest('tr');
+          editarFila(tr);
+        }
+        if(del){
+          const tr = del.closest('tr');
+          if(confirm('¿Eliminar este pedido?')){ tr.remove(); actualizarResumen(); aplicarFiltros(); }
+        }
+      });
+
+      // Filtros
+      ['input','change'].forEach(evt=>{
+        $('#q').addEventListener(evt, aplicarFiltros);
+        $('#f-estado').addEventListener(evt, aplicarFiltros);
+        $('#f-desde').addEventListener(evt, aplicarFiltros);
+        $('#f-hasta').addEventListener(evt, aplicarFiltros);
+      });
+      $('#btnLimpiarFiltros').addEventListener('click', ()=>{
+        $('#q').value=''; $('#f-estado').value=''; $('#f-desde').value=''; $('#f-hasta').value=''; aplicarFiltros();
+      });
+
+      // Ordenamiento
+      $$('#tablaPedidos thead th[data-sort]').forEach(th=>{
+        let asc = true;
+        th.style.cursor='pointer'; th.title='Ordenar';
+        th.addEventListener('click', ()=>{ ordenarPor(th, asc); asc = !asc; });
+      });
+
+      // Exportar CSV
+      function exportarCSV(){
+        const rows = $$('#tablaPedidos tbody tr').filter(tr=>!tr.classList.contains('__empty'));
+        const header = ['id','cliente','estado','contacto','fecha','costo','descripcion'];
+        const lines = [header.join(',')];
+        rows.forEach(tr=>{
+          const id=tr.children[0].innerText.trim();
+          const cliente=tr.children[1].innerText.trim();
+          const estado=tr.children[2].innerText.trim();
+          const contacto=tr.children[3].innerText.trim();
+          const fecha=tr.children[4].innerText.trim();
+          const costo=toNum(tr.children[5].innerText);
+          const desc=tr.children[6].innerText.trim();
+          const row=[id,cliente,estado,contacto,fecha,costo,desc].map(v=>{
+            const s=String(v).replaceAll('"','""'); return /[",\n]/.test(s)?`"${s}"`:s;
+          }).join(',');
+          lines.push(row);
+        });
+        const blob=new Blob([lines.join('\n')],{type:'text/csv;charset=utf-8;'});
+        const a=d.createElement('a'); a.href=URL.createObjectURL(blob); a.download='pedidos_cambri.csv'; d.body.appendChild(a); a.click(); a.remove();
+      }
+      $('#btnExportar').addEventListener('click', exportarCSV);
+
+      // Importar CSV
+      const fileInput = $('#fileCsv');
+      $('#btnImportar').addEventListener('click', ()=> fileInput.click());
+      fileInput.addEventListener('change', (e)=>{
+        const file = e.target.files[0]; if(!file) return;
+        const reader = new FileReader();
+        reader.onload = function(){
+          try{
+            const text = reader.result;
+            const lines = text.split(/\r?\n/).filter(Boolean);
+            const heads = lines.shift().split(',').map(h=>h.trim().toLowerCase());
+            const req = ['id','cliente','estado','contacto','fecha','costo','descripcion'];
+            const ok = req.every(r=> heads.includes(r));
+            if(!ok){ alert('CSV inválido. Debe incluir: '+req.join(', ')); return; }
+            const idx = Object.fromEntries(req.map(k=> [k, heads.indexOf(k)]));
+            lines.forEach(l=>{
+              const cells = l.match(/("([^"]|"")*"|[^,]+)/g) || [];
+              const val = s => String((cells[idx[s]]||'').replace(/^"|"$/g,'').replace(/""/g,'"')).trim();
+              const p = {
+                id: val('id') || generarId(),
+                cliente: val('cliente'),
+                estado: val('estado') || 'Pendiente',
+                contacto: val('contacto'),
+                fecha: val('fecha'),
+                costo: toNum(val('costo')),
+                descripcion: val('descripcion')
+              };
+              // reemplaza si existe
+              const rows = $$('#tablaPedidos tbody tr').filter(tr=>!tr.classList.contains('__empty'));
+              const ya = rows.find(tr => tr.children[0].innerText.trim() === p.id);
+              if(ya) ya.remove();
+              agregarFila(p);
+            });
+            aplicarFiltros(); actualizarResumen();
+            fileInput.value='';
+            alert('Importación completada.');
+          }catch(err){
+            console.error(err); alert('No se pudo importar el CSV.');
+          }
+        };
+        reader.readAsText(file,'utf-8');
+      });
+
+      // Vaciar tabla
+      $('#btnBorrarTodo').addEventListener('click', ()=>{
+        if(confirm('¿Vaciar todos los pedidos visibles?')) {
+          const tbody = $('#tablaPedidos tbody'); tbody.innerHTML=''; actualizarResumen(); aplicarFiltros();
+        }
+      });
+
+      // Inicial
+      actualizarResumen();
+      aplicarFiltros();
+    })();
+  </script>
+</body>
+</html>
